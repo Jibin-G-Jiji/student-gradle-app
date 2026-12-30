@@ -1,0 +1,60 @@
+plugins {
+    id 'java'          // compiles Java code and runs tests
+    id 'war'           // packages the app as a .war file for Tomcat
+    id 'org.sonarqube' version '7.3.1.8318'
+}
+
+group = 'com.example'
+version = '1.0'
+
+// Where Gradle downloads libraries from
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    // Needed to compile only: Tomcat provides it at runtime
+    compileOnly 'jakarta.servlet:jakarta.servlet-api:6.0.0'
+
+    // Needed for tests only: never packaged in the WAR
+    testImplementation platform('org.junit:junit-bom:5.11.4')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+// Produce Java 17 bytecode, even when building with a newer JDK
+tasks.withType(JavaCompile).configureEach {
+    options.release = 17
+    options.encoding = 'UTF-8'
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
+    testLogging {
+        events 'passed', 'failed', 'skipped'
+    }
+}
+
+tasks.named('war') {
+    archiveFileName = 'student-gradle-app.war'
+}
+
+// A custom task: run it with "./gradlew projectInfo"
+def appName = project.name
+def appVersion = project.version
+tasks.register('projectInfo') {
+    group = 'help'
+    description = 'Prints the project name and version.'
+    doLast {
+        println "Project: ${appName}"
+        println "Version: ${appVersion}"
+    }
+}
+
+// Used only by "./gradlew sonar"
+sonar {
+    properties {
+        property 'sonar.projectKey', 'student-gradle-app'
+        property 'sonar.projectName', 'student-gradle-app'
+    }
+}
